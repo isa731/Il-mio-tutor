@@ -1,0 +1,193 @@
+
+
+```html
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il mio Tutor</title>
+
+<style>
+body {
+  margin: 0;
+  padding: 20px;
+  background: #f3f0fa;
+  font-family: Arial, sans-serif;
+  color: #29243b;
+}
+
+header {
+  text-align: center;
+  padding: 20px;
+}
+
+h1 { color: #7655bd; }
+
+.box {
+  background: white;
+  padding: 20px;
+  margin: 18px 0;
+  border-radius: 18px;
+  box-shadow: 0 3px 12px #0000000c;
+}
+
+textarea, input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  margin: 8px 0 15px;
+  font-size: 16px;
+}
+
+textarea { min-height: 120px; }
+
+button {
+  background: #7957bd;
+  color: white;
+  border: none;
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin: 5px 3px;
+  font-size: 14px;
+}
+
+#steps, #answer {
+  background: #f1ecfa;
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 15px;
+  line-height: 1.6;
+}
+
+.card {
+  background: #eee8fa;
+  padding: 15px;
+  margin: 10px 0;
+  border-radius: 12px;
+}
+
+.map {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.node {
+  background: #e7ddfa;
+  padding: 15px;
+  border-radius: 15px;
+  text-align: center;
+  max-width: 130px;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #888;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>📚 Il mio Tutor</h1>
+<p>Il tuo piccolo laboratorio di studio personale</p>
+</header>
+
+<div class="box">
+<h2>📖 Il tuo materiale</h2>
+
+<label>Nome dell'argomento</label>
+<input id="topic" placeholder="Es. La cellula">
+
+<label>Incolla qui il testo del libro</label>
+<textarea id="material" placeholder="Inserisci qui ciò che devi studiare..."></textarea>
+
+<button onclick="readText()">🔊 Ascolta</button>
+<button onclick="stopReading()">⏹ Ferma</button>
+<button onclick="startSteps()">🧠 Studia passo passo</button>
+
+<div id="steps"></div>
+<button onclick="nextStep()">Avanti →</button>
+</div>
+
+<div class="box">
+<h2>🔬 Termini scientifici</h2>
+
+<p>Inserisci un termine e la sua definizione per ogni riga.</p>
+
+<textarea id="terms" placeholder="Mitocondrio = Produce energia per la cellula&#10;Nucleo = Contiene il DNA&#10;Ribosoma = Produce proteine"></textarea>
+
+<button onclick="createCards()">Crea flashcard</button>
+<button onclick="createMap()">Crea mappa visiva</button>
+
+<div id="cards"></div>
+<div id="map" class="map"></div>
+</div>
+
+<div class="box">
+<h2>🎯 Interrogazione</h2>
+<p>Verifica quanto ricordi senza guardare il libro.</p>
+
+<button onclick="quiz()">Interrogami!</button>
+
+<div id="question"></div>
+<div id="answer"></div>
+</div>
+
+<footer>
+Il tuo percorso, i tuoi progressi. 💜
+</footer>
+
+<script>
+
+let sentences = [];
+let currentStep = 0;
+let flashcards = [];
+let currentQuestion = null;
+
+const topic = document.getElementById("topic");
+const material = document.getElementById("material");
+const terms = document.getElementById("terms");
+
+[topic, material, terms].forEach(el => {
+  el.value = localStorage.getItem(el.id) || "";
+  el.addEventListener("input", () => {
+    localStorage.setItem(el.id, el.value);
+  });
+});
+
+function readText() {
+  stopReading();
+
+  const text = material.value;
+
+  if (!text.trim()) {
+    alert("Inserisci prima il testo da studiare!");
+    return;
+  }
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "it-IT";
+  speech.rate = 0.9;
+
+  speechSynthesis.speak(speech);
+}
+
+function stopReading() {
+  speechSynthesis.cancel();
+}
+
+function startSteps() {
+  const text = material.value;
+
+  sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [];
+  currentStep = 0;
+  showStep();
+}
