@@ -11,7 +11,7 @@
 <style>
 body {
   margin: 0;
-  padding: 20px;
+  padding: 18px;
   background: #f3f0fa;
   font-family: Arial, sans-serif;
   color: #29243b;
@@ -54,6 +54,8 @@ button {
   font-size: 14px;
 }
 
+button:active { background: #50358b; }
+
 #steps, #answer {
   background: #f1ecfa;
   padding: 15px;
@@ -85,6 +87,42 @@ button {
   max-width: 130px;
 }
 
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.photo-card {
+  background: #f3f0fa;
+  padding: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.photo-card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 9px;
+}
+
+.photo-card p {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.delete {
+  background: #bd5570;
+  width: 100%;
+}
+
+.status {
+  color: #7655bd;
+  font-size: 14px;
+}
+
 footer {
   text-align: center;
   padding: 20px;
@@ -97,87 +135,120 @@ footer {
 
 <header>
 <h1>📚 Il mio Tutor</h1>
-<p>Il tuo piccolo laboratorio di studio personale</p>
+<p>Il tuo piccolo laboratorio di studio personale 💜</p>
 </header>
 
 <div class="box">
+
+<h2>📸 Il tuo libro in fotografia</h2>
+
+<p>Carica le fotografie delle pagine che devi studiare.</p>
+
+<input
+id="galleryInput"
+type="file"
+accept="image/*"
+multiple
+hidden
+onchange="handleFiles(this)"
+>
+
+<input
+id="cameraInput"
+type="file"
+accept="image/*"
+capture="environment"
+hidden
+onchange="handleFiles(this)"
+>
+
+<button onclick="document.getElementById('galleryInput').click()">
+🖼️ Scegli dalla galleria
+</button>
+
+<button onclick="document.getElementById('cameraInput').click()">
+📷 Scatta una foto
+</button>
+
+<p id="photoStatus" class="status"></p>
+
+<div id="photoGrid" class="photo-grid"></div>
+
+</div>
+
+<div class="box">
+
 <h2>📖 Il tuo materiale</h2>
 
 <label>Nome dell'argomento</label>
+
 <input id="topic" placeholder="Es. La cellula">
 
 <label>Incolla qui il testo del libro</label>
-<textarea id="material" placeholder="Inserisci qui ciò che devi studiare..."></textarea>
+
+<textarea id="material"
+placeholder="Inserisci qui ciò che devi studiare..."></textarea>
 
 <button onclick="readText()">🔊 Ascolta</button>
 <button onclick="stopReading()">⏹ Ferma</button>
 <button onclick="startSteps()">🧠 Studia passo passo</button>
 
 <div id="steps"></div>
+
 <button onclick="nextStep()">Avanti →</button>
+
 </div>
 
 <div class="box">
+
 <h2>🔬 Termini scientifici</h2>
 
 <p>Inserisci un termine e la sua definizione per ogni riga.</p>
 
-<textarea id="terms" placeholder="Mitocondrio = Produce energia per la cellula&#10;Nucleo = Contiene il DNA&#10;Ribosoma = Produce proteine"></textarea>
+<textarea id="terms"const img = document.createElement("img");
+    const url = URL.createObjectURL(item.blob);
 
-<button onclick="createCards()">Crea flashcard</button>
-<button onclick="createMap()">Crea mappa visiva</button>
+    imageUrls.push(url);
+    img.src = url;
+    img.alt = item.name;
 
-<div id="cards"></div>
-<div id="map" class="map"></div>
-</div>
+    const name = document.createElement("p");
+    name.textContent = item.name;
 
-<div class="box">
-<h2>🎯 Interrogazione</h2>
-<p>Verifica quanto ricordi senza guardare il libro.</p>
+    const button = document.createElement("button");
+    button.className = "delete";
+    button.textContent = "🗑️ Elimina";
 
-<button onclick="quiz()">Interrogami!</button>
+    button.onclick = async () => {
+      await deleteImage(item.id);
+      await renderImages();
+    };
 
-<div id="question"></div>
-<div id="answer"></div>
-</div>
+    card.append(img, name, button);
+    grid.appendChild(card);
 
-<footer>
-Il tuo percorso, i tuoi progressi. 💜
-</footer>
-
-<script>
-
-let sentences = [];
-let currentStep = 0;
-let flashcards = [];
-let currentQuestion = null;
-
-const topic = document.getElementById("topic");
-const material = document.getElementById("material");
-const terms = document.getElementById("terms");
-
-[topic, material, terms].forEach(el => {
-  el.value = localStorage.getItem(el.id) || "";
-  el.addEventListener("input", () => {
-    localStorage.setItem(el.id, el.value);
   });
-});
+
+}
+
+// FUNZIONI DI STUDIO
 
 function readText() {
+
   stopReading();
 
-  const text = material.value;
-
-  if (!text.trim()) {
-    alert("Inserisci prima il testo da studiare!");
+  if (!material.value.trim()) {
+    alert("Inserisci prima il testo!");
     return;
   }
 
-  const speech = new SpeechSynthesisUtterance(text);
+  const speech = new SpeechSynthesisUtterance(material.value);
+
   speech.lang = "it-IT";
   speech.rate = 0.9;
 
   speechSynthesis.speak(speech);
+
 }
 
 function stopReading() {
@@ -185,9 +256,162 @@ function stopReading() {
 }
 
 function startSteps() {
-  const text = material.value;
 
-  sentences = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [];
+  sentences = material.value.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [];
+
   currentStep = 0;
+
   showStep();
+
 }
+
+function showStep() {
+
+  const area = document.getElementById("steps");
+  area.replaceChildren();
+
+  if (!sentences.length) {
+    area.textContent = "Inserisci prima il materiale da studiare.";
+    return;
+  }
+
+  const title = document.createElement("b");
+
+  title.textContent =
+    "Passaggio " + (currentStep + 1) +
+    " di " + sentences.length;
+
+  const paragraph = document.createElement("p");
+  paragraph.textContent = sentences[currentStep];
+
+  area.append(title, paragraph);
+
+}
+
+function nextStep() {
+
+  if (currentStep < sentences.length - 1) {
+    currentStep++;
+    showStep();
+  } else {
+    alert("Hai completato tutti i passaggi! 💜");
+  }
+
+}
+
+function createCards() {
+
+  flashcards = terms.value.split("\n")
+    .map(line => {
+
+      const parts = line.split(/\s*(?:=|:|—|->)\s*/);
+
+      return parts.length >= 2
+        ? {
+            term: parts[0].trim(),
+            definition: parts.slice(1).join(" = ").trim()
+          }
+        : null;
+
+    })
+    .filter(card => card && card.term && card.definition);
+
+  const area = document.getElementById("cards");
+  area.replaceChildren();
+
+  flashcards.forEach(card => {
+
+    const div = document.createElement("div");
+    div.className = "card";
+
+    const title = document.createElement("h3");
+    title.textContent = card.term;
+
+    const answer = document.createElement("p");
+    answer.textContent = card.definition;
+    answer.hidden = true;
+
+    const button = document.createElement("button");
+    button.textContent = "Mostra risposta";
+
+    button.onclick = () => {
+
+      answer.hidden = !answer.hidden;
+
+      button.textContent = answer.hidden
+        ? "Mostra risposta"
+        : "Nascondi risposta";
+
+    };
+
+    div.append(title, answer, button);
+    area.appendChild(div);
+
+  });
+
+}
+
+function createMap() {
+
+  createCards();
+
+  const area = document.getElementById("map");
+  area.replaceChildren();
+
+  const title = document.createElement("div");
+  title.className = "node";
+  title.textContent = topic.value || "Argomento";
+
+  area.appendChild(title);
+
+  flashcards.forEach(card => {
+
+    const node = document.createElement("div");
+    node.className = "node";
+    node.textContent = card.term;
+
+    area.appendChild(node);
+
+  });
+
+}
+
+function quiz() {
+
+  if (!flashcards.length) createCards();
+
+  if (!flashcards.length) {
+    alert("Inserisci prima i termini scientifici!");
+    return;
+  }
+
+  currentQuestion =
+    flashcards[Math.floor(Math.random() * flashcards.length)];
+
+  document.getElementById("question").textContent =
+    "Che cosa sai di: " + currentQuestion.term + "?";
+
+  const area = document.getElementById("answer");
+  area.replaceChildren();
+
+  const button = document.createElement("button");
+  button.textContent = "Mostra soluzione";button.onclick = () => {
+    area.textContent = currentQuestion.definition;
+  };
+
+  area.appendChild(button);
+
+}
+
+// CARICAMENTO AUTOMATICO DELLE FOTO
+
+renderImages().catch(() => {
+  document.getElementById("photoStatus").textContent =
+    "Impossibile inizializzare il sistema fotografico.";
+});
+
+</script>
+
+</body>
+</html>
+```
